@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>لوحة بيانات جيت هب</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Cairo', 'Segoe UI', Tahoma, sans-serif; }
+        body { background: linear-gradient(135deg, #0f0f1a, #1a1a40); color: #fff; min-height: 100vh; display: flex; justify-content: center; align-items: center; padding: 20px; }
+        .container { width: 100%; max-width: 500px; text-align: center; }
+        h1 { color: #00d2ff; margin-bottom: 30px; font-size: 2rem; }
+        
+        .search-box { display: flex; gap: 10px; margin-bottom: 40px; }
+        input { flex: 1; padding: 15px; background: rgba(255, 255, 255, 0.05); border: 1px solid rgba(255, 255, 255, 0.1); border-radius: 30px; color: #fff; font-size: 16px; outline: none; }
+        input:focus { border-color: #00d2ff; }
+        button { padding: 15px 25px; background: #00d2ff; color: #0f0f1a; border: none; border-radius: 30px; font-weight: bold; cursor: pointer; transition: 0.3s; }
+        button:hover { background: #00a8cc; }
+        button:disabled { background: #555; cursor: not-allowed; }
+
+        .loading-msg { color: #00d2ff; margin-bottom: 20px; display: none; }
+        .loading-msg.show { display: block; }
+
+        /* كارت البيانات */
+        .profile-card {
+            background: rgba(255, 255, 255, 0.03);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 20px;
+            padding: 40px 20px;
+            backdrop-filter: blur(10px);
+            box-shadow: 0 15px 35px rgba(0, 0, 0, 0.3);
+            display: none;
+        }
+
+        .profile-card.show { display: block; animation: fadeIn 0.5s ease; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
+
+        .avatar { width: 150px; height: 150px; border-radius: 50%; border: 4px solid #00d2ff; margin-bottom: 20px; object-fit: cover; }
+        .name { font-size: 1.8rem; margin-bottom: 5px; }
+        .username { color: #00d2ff; margin-bottom: 15px; font-size: 1.1rem; }
+        .bio { color: #bbb; margin-bottom: 30px; line-height: 1.6; }
+
+        .stats-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 15px; border-top: 1px solid rgba(255,255,255,0.1); padding-top: 25px; }
+        .stat-item h3 { font-size: 1.5rem; color: #fff; margin-bottom: 5px; }
+        .stat-item p { color: #888; font-size: 0.9rem; }
+
+        .error-msg { color: #ff4757; margin-top: 20px; display: none; }
+        .error-msg.show { display: block; }
+
+        @media (max-width: 500px) {
+            .stats-grid { grid-template-columns: 1fr; gap: 10px; }
+        }
+    </style>
+</head>
+<body>
+    
+    <div class="container">
+        <h1>لوحة بيانات جيت هب 👨‍💻</h1>
+        
+        <div class="search-box">
+            <input type="text" id="username-input" placeholder="اكتب اسم المستخدم (مثال: elzero-org)">
+            <button id="search-btn">بحث</button>
+        </div>
+
+        <p id="loading-msg" class="loading-msg">⏳ جاري جلب البيانات من جيت هب...</p>
+
+        <div id="profile-card" class="profile-card">
+            <img id="avatar" class="avatar" src="" alt="Profile Picture">
+            <h2 class="name" id="name">---</h2>
+            <p class="username" id="username">---@</p>
+            <p class="bio" id="bio">---</p>
+            
+            <div class="stats-grid">
+                <div class="stat-item">
+                    <h3 id="repos">0</h3>
+                    <p>مستودع (Repos)</p>
+                </div>
+                <div class="stat-item">
+                    <h3 id="followers">0</h3>
+                    <p>متابع (Followers)</p>
+                </div>
+                <div class="stat-item">
+                    <h3 id="following">0</h3>
+                    <p>يتابع (Following)</p>
+                </div>
+            </div>
+        </div>
+
+        <p id="error-msg" class="error-msg">❌ عذراً، لم نجد هذا المستخدم</p>
+    </div>
+
+    <script>
+        const input = document.getElementById('username-input');
+        const btn = document.getElementById('search-btn');
+        const card = document.getElementById('profile-card');
+        const errorMsg = document.getElementById('error-msg');
+        const loadingMsg = document.getElementById('loading-msg');
+
+        btn.addEventListener('click', searchUser);
+        input.addEventListener('keypress', function(e) {
+            if (e.key === 'Enter') searchUser();
+        });
+
+        async function searchUser() {
+            const username = input.value.trim();
+            if (username === '') return;
+
+            // إظهار التحميل وإخفاء الباقي
+            loadingMsg.classList.add('show');
+            card.classList.remove('show');
+            errorMsg.classList.remove('show');
+            btn.disabled = true;
+
+            try {
+                // جلب البيانات من سيرفرات جيت هب الحقيقية
+                const response = await fetch(`https://api.github.com/users/${username}`);
+                
+                if (!response.ok) {
+                    throw new Error('User not found');
+                }
+
+                const data = await response.json();
+
+                // تحديث واجهة المستخدم بالبيانات الحقيقية
+                document.getElementById('avatar').src = data.avatar_url;
+                document.getElementById('name').textContent = data.name || 'بدون اسم';
+                document.getElementById('username').textContent = `@${data.login}`;
+                document.getElementById('bio').textContent = data.bio || 'لا يوجد وصف (Bio)';
+                document.getElementById('repos').textContent = data.public_repos;
+                document.getElementById('followers').textContent = data.followers;
+                document.getElementById('following').textContent = data.following;
+
+                card.classList.add('show');
+
+            } catch (error) {
+                errorMsg.classList.add('show');
+            } finally {
+                loadingMsg.classList.remove('show');
+                btn.disabled = false;
+                input.value = '';
+            }
+        }
+    </script>
+</body>
+</html>
